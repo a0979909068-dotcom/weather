@@ -134,8 +134,8 @@ if len(period) == 2:
                        "請縮短日期區間。")
         st.dataframe(df[["溫度", "濕度"]].agg(["max", "min", "mean"])
                      .rename(index={"max": "最高", "min": "最低", "mean": "平均"}))
-        st.line_chart(df, x="時間", y="溫度")
-        st.line_chart(df, x="時間", y="濕度")
+        st.line_chart(df, x="時間", y="溫度", y_label="溫度 (°C)")
+        st.line_chart(df, x="時間", y="濕度", y_label="濕度 (%)")
         st.dataframe(df, hide_index=True)
         st.download_button("匯出 CSV", df.to_csv(index=False).encode("utf-8-sig"),
                            f"{name}.csv", "text/csv")
