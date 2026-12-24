@@ -93,7 +93,7 @@ def show_live():
                     st.error("感測器離線：超過 1 小時沒更新")
                 else:
                     if last["溫度"] > temp_max:
-                        st.warning("溫度過高")
+                        st.error("溫度過高")
                     if last["濕度"] > hum_max:
                         st.warning("濕度過高")
             except Exception as e:
