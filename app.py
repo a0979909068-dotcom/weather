@@ -122,6 +122,11 @@ if len(period) == 2:
     if df.empty:
         st.info("這段期間沒有資料，請換日期。")
     else:
+        # ThingSpeak 單次最多回傳 8000 筆，達到上限代表可能被截掉
+        if len(df) >= 8000:
+            st.warning("資料已達單次上限 8000 筆，可能不完整。下方統計和圖表只包含 "
+                       f"{df['時間'].min():%Y-%m-%d %H:%M} 到 {df['時間'].max():%Y-%m-%d %H:%M}，"
+                       "請縮短日期區間。")
         st.dataframe(df[["溫度", "濕度"]].agg(["max", "min", "mean"])
                      .rename(index={"max": "最高", "min": "最低", "mean": "平均"}))
         st.line_chart(df, x="時間", y="溫度")
