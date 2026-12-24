@@ -44,6 +44,9 @@ def get_data(channel_id, **params):
                   .dt.tz_convert("Asia/Taipei").dt.tz_localize(None))
     df["溫度"] = pd.to_numeric(df["溫度"], errors="coerce")
     df["濕度"] = pd.to_numeric(df["濕度"], errors="coerce")
+    # 過濾感測器錯誤值（例如 252、0），整筆當作無效
+    ok = df["溫度"].between(-20, 60) & df["濕度"].between(1, 100)
+    df.loc[~ok, ["溫度", "濕度"]] = float("nan")
     return df
 
 
@@ -83,7 +86,7 @@ def show_live():
     for col, (name, cid) in zip(st.columns(len(channels)), channels.items()):
         with col:
             try:
-                df = get_data(cid, results=1)
+                df = get_data(cid, results=10).dropna()  # 取最新一筆有效資料
                 last = df.iloc[-1]
                 st.metric(f"{name} 溫度", f"{last['溫度']} °C")
                 st.metric(f"{name} 濕度", f"{last['濕度']} %")
@@ -122,6 +125,8 @@ if len(period) == 2:
     if df.empty:
         st.info("這段期間沒有資料，請換日期。")
     else:
+        bad = int(df["溫度"].isna().sum())
+        st.caption(f"共 {len(df)} 筆，其中 {bad} 筆異常值未列入統計和圖表")
         # ThingSpeak 單次最多回傳 8000 筆，達到上限代表可能被截掉
         if len(df) >= 8000:
             st.warning("資料已達單次上限 8000 筆，可能不完整。下方統計和圖表只包含 "
