@@ -47,8 +47,8 @@ def get_data(channel_id, **params):
     return df
 
 
-st.set_page_config(page_title="蘭陽溫溼度監測站", layout="wide")
-st.title("蘭陽溫溼度監測站")
+st.set_page_config(page_title="物聯網溫溼度監測站", layout="wide")
+st.title("物聯網溫溼度監測站")
 channels = load_channels()
 
 # 新增、移除地點
