@@ -21,7 +21,7 @@ def save_channels(channels):
     FILE.write_text(json.dumps(channels, ensure_ascii=False), encoding="utf-8")
 
 
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=30)
 def get_data(channel_id, **params):
     url = f"https://api.thingspeak.com/channels/{channel_id}/feeds.json"
     res = requests.get(url, params=params, timeout=10)
@@ -77,25 +77,31 @@ with st.sidebar:
     temp_max = st.number_input("溫度超過幾 °C 警示", value=30)
     hum_max = st.number_input("濕度超過幾 % 警示", value=90)
 
-# 即時資料
-for col, (name, cid) in zip(st.columns(len(channels)), channels.items()):
-    with col:
-        try:
-            df = get_data(cid, results=1)
-            last = df.iloc[-1]
-            st.metric(f"{name} 溫度", f"{last['溫度']} °C")
-            st.metric(f"{name} 濕度", f"{last['濕度']} %")
-            st.caption(f"更新：{last['時間']:%Y-%m-%d %H:%M:%S}")
-            now = pd.Timestamp.now(tz="Asia/Taipei").tz_localize(None)
-            if now - last["時間"] > pd.Timedelta(hours=1):
-                st.error("感測器離線：超過 1 小時沒更新")
-            else:
-                if last["溫度"] > temp_max:
-                    st.warning("溫度過高")
-                if last["濕度"] > hum_max:
-                    st.warning("濕度過高")
-        except Exception as e:
-            st.error(f"{name} 讀取失敗：{e}")
+# 即時資料：每 60 秒自動更新這一區
+@st.fragment(run_every=60)
+def show_live():
+    for col, (name, cid) in zip(st.columns(len(channels)), channels.items()):
+        with col:
+            try:
+                df = get_data(cid, results=1)
+                last = df.iloc[-1]
+                st.metric(f"{name} 溫度", f"{last['溫度']} °C")
+                st.metric(f"{name} 濕度", f"{last['濕度']} %")
+                st.caption(f"更新：{last['時間']:%Y-%m-%d %H:%M:%S}")
+                now = pd.Timestamp.now(tz="Asia/Taipei").tz_localize(None)
+                if now - last["時間"] > pd.Timedelta(hours=1):
+                    st.error("感測器離線：超過 1 小時沒更新")
+                else:
+                    if last["溫度"] > temp_max:
+                        st.warning("溫度過高")
+                    if last["濕度"] > hum_max:
+                        st.warning("濕度過高")
+            except Exception as e:
+                st.error(f"{name} 讀取失敗：{e}")
+    st.caption("即時資料每 60 秒自動更新")
+
+
+show_live()
 
 # 歷史查詢
 st.subheader("歷史資料")
