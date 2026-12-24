@@ -71,6 +71,12 @@ with st.sidebar:
         save_channels(channels)
         st.rerun()
 
+# 警示門檻（可在側邊欄調整）
+with st.sidebar:
+    st.header("警示設定")
+    temp_max = st.number_input("溫度超過幾 °C 警示", value=30)
+    hum_max = st.number_input("濕度超過幾 % 警示", value=90)
+
 # 即時資料
 for col, (name, cid) in zip(st.columns(len(channels)), channels.items()):
     with col:
@@ -80,6 +86,14 @@ for col, (name, cid) in zip(st.columns(len(channels)), channels.items()):
             st.metric(f"{name} 溫度", f"{last['溫度']} °C")
             st.metric(f"{name} 濕度", f"{last['濕度']} %")
             st.caption(f"更新：{last['時間']:%Y-%m-%d %H:%M:%S}")
+            now = pd.Timestamp.now(tz="Asia/Taipei").tz_localize(None)
+            if now - last["時間"] > pd.Timedelta(hours=1):
+                st.error("感測器離線：超過 1 小時沒更新")
+            else:
+                if last["溫度"] > temp_max:
+                    st.warning("溫度過高")
+                if last["濕度"] > hum_max:
+                    st.warning("濕度過高")
         except Exception as e:
             st.error(f"{name} 讀取失敗：{e}")
 
