@@ -61,9 +61,9 @@ with st.sidebar:
     new_id = st.number_input("Channel ID", min_value=0, step=1)
     if st.button("新增") and new_name and new_id:
         try:
-            get_data(int(new_id), results=1)
+            assert not get_data(int(new_id), results=10).dropna().empty
         except Exception:
-            st.error("找不到這個 Channel ID，或它沒有公開")
+            st.error("這個 Channel ID 找不到、沒有公開，或沒有溫濕度資料")
         else:
             channels[new_name] = int(new_id)
             save_channels(channels)
@@ -87,6 +87,9 @@ def show_live():
         with col:
             try:
                 df = get_data(cid, results=10).dropna()  # 取最新一筆有效資料
+                if df.empty:
+                    st.info(f"{name}：沒有有效的溫濕度資料")
+                    continue
                 last = df.iloc[-1]
                 st.metric(f"{name} 溫度", f"{last['溫度']} °C")
                 st.metric(f"{name} 濕度", f"{last['濕度']} %")
